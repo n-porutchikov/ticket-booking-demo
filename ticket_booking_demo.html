@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Театр — покупка билетов</title>
+  <style>
+    :root {
+      --bg: #f4f2ee;
+      --paper: #fffefa;
+      --ink: #242321;
+      --muted: #77736d;
+      --line: #e7e2d9;
+      --accent: #8d3f32;
+      --accent-dark: #713126;
+      --green: #2f7657;
+      --green-soft: #e4f0e9;
+      --blue: #426d91;
+      --blue-soft: #e8eff5;
+      --gray-seat: #e7e4de;
+      --shadow: 0 16px 40px rgba(37, 31, 24, .08);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; background: var(--bg); color: var(--ink);
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    .topbar {
+      height: 66px; display: flex; align-items: center; justify-content: space-between;
+      padding: 0 max(24px, calc((100% - 1120px)/2)); background: #242321; color: white;
+    }
+    .brand { font-family: Georgia, serif; font-size: 22px; letter-spacing: .3px; }
+    .top-note { color: #d3cec5; font-size: 13px; }
+    main { max-width: 1120px; margin: 38px auto 70px; padding: 0 24px; }
+    .eyebrow { color: var(--accent); font-size: 11px; font-weight: 800; letter-spacing: 1.8px; text-transform: uppercase; }
+    h1 { font-family: Georgia, serif; font-size: clamp(32px, 5vw, 48px); line-height: 1.08; font-weight: 500; margin: 10px 0 12px; }
+    .intro { color: var(--muted); line-height: 1.6; margin: 0 0 28px; max-width: 650px; }
+    .event-card {
+      display: grid; grid-template-columns: 220px 1fr; gap: 26px; padding: 22px;
+      background: var(--paper); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow);
+    }
+    .poster {
+      min-height: 190px; border-radius: 12px; padding: 18px; color: #f8eee3;
+      background: linear-gradient(145deg, #552c29, #a45b42 55%, #d29a6d);
+      display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; position: relative;
+    }
+    .poster:after { content: "✦"; position: absolute; right: 12px; bottom: 4px; font-size: 104px; opacity: .16; }
+    .poster small { letter-spacing: 2px; font-size: 10px; }
+    .poster strong { font: 28px/1.05 Georgia, serif; max-width: 150px; position: relative; z-index: 1; }
+    .event-info { display: flex; flex-direction: column; justify-content: center; }
+    .event-info h2 { font: 30px Georgia, serif; margin: 0 0 10px; font-weight: 500; }
+    .meta { display: flex; flex-wrap: wrap; gap: 18px; color: var(--muted); font-size: 14px; }
+    .event-description { margin: 16px 0 0; color: #5f5a53; line-height: 1.55; font-size: 14px; max-width: 640px; }
+    .booking-layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 22px; margin-top: 24px; align-items: start; }
+    .panel { background: var(--paper); border: 1px solid var(--line); border-radius: 18px; padding: 24px; box-shadow: var(--shadow); }
+    .panel h3 { margin: 0; font: 24px Georgia, serif; font-weight: 500; }
+    .sub { color: var(--muted); font-size: 13px; margin: 7px 0 20px; }
+    .stage {
+      width: 72%; margin: 0 auto 30px; text-align: center; color: #6f6960; font-size: 10px;
+      letter-spacing: 2px; padding: 9px; border-bottom: 4px solid #c9b9a5;
+      border-radius: 0 0 50% 50%; background: linear-gradient(to bottom, #f3eee6, transparent);
+    }
+    .seats { display: grid; grid-template-columns: repeat(6, minmax(30px, 1fr)); gap: 11px 9px; max-width: 510px; margin: 0 auto; }
+    .seat {
+      border: 0; border-radius: 8px 8px 5px 5px; height: 42px; background: var(--green-soft);
+      color: var(--green); font-weight: 700; font-size: 12px; cursor: pointer; transition: .15s;
+      box-shadow: inset 0 -3px rgba(0,0,0,.07);
+    }
+    .seat:hover:not(:disabled) { transform: translateY(-2px); outline: 2px solid #a9cbb8; }
+    .seat.selected { background: var(--blue); color: white; outline: 2px solid #9bb6cb; }
+    .seat.sold { background: var(--gray-seat); color: #aaa49a; cursor: not-allowed; box-shadow: none; }
+    .seat.held { background: #f4e4c8; color: #94662b; cursor: not-allowed; box-shadow: none; }
+    .legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 18px; margin: 25px 0 0; color: var(--muted); font-size: 12px; }
+    .legend span { display: flex; align-items: center; gap: 7px; }
+    .dot { width: 12px; height: 12px; border-radius: 4px; display: inline-block; }
+    .dot.free { background: var(--green-soft); border: 1px solid #b9d5c5; }
+    .dot.chosen { background: var(--blue); }
+    .dot.sold { background: var(--gray-seat); }
+    .dot.held { background: #f4e4c8; }
+    .summary { position: sticky; top: 20px; }
+    .summary h3 { margin-bottom: 20px; }
+    .summary-line { display: flex; justify-content: space-between; gap: 12px; margin: 13px 0; font-size: 14px; }
+    .summary-line span:first-child { color: var(--muted); }
+    .summary-total { border-top: 1px solid var(--line); padding-top: 16px; margin-top: 18px; font-size: 17px; font-weight: 800; }
+    .primary, .secondary {
+      width: 100%; border: 0; border-radius: 10px; padding: 14px 16px; font-weight: 700; font-size: 14px; cursor: pointer;
+      transition: .15s; margin-top: 18px;
+    }
+    .primary { color: white; background: var(--accent); }
+    .primary:hover:not(:disabled) { background: var(--accent-dark); }
+    .primary:disabled { opacity: .4; cursor: not-allowed; }
+    .secondary { color: var(--ink); background: #efebe4; margin-top: 10px; }
+    .hint { color: var(--muted); font-size: 11px; line-height: 1.5; margin-top: 14px; }
+    .status { display: none; padding: 12px 14px; border-radius: 10px; margin-top: 14px; font-size: 13px; line-height: 1.5; }
+    .status.show { display: block; }
+    .status.info { background: var(--blue-soft); color: #345b7a; }
+    .status.success { background: var(--green-soft); color: #286347; }
+    .status.warning { background: #fbf0df; color: #805c27; }
+    .steps { display: flex; gap: 8px; margin: 26px 0 18px; }
+    .step { flex: 1; border-top: 3px solid #ded8ce; padding-top: 9px; color: #9a948b; font-size: 11px; }
+    .step.active { border-color: var(--accent); color: var(--accent); font-weight: 800; }
+    .modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(25,22,19,.55); z-index: 10; padding: 20px; align-items: center; justify-content: center; }
+    .modal-backdrop.open { display: flex; }
+    .modal { width: min(440px, 100%); background: var(--paper); border-radius: 18px; padding: 28px; box-shadow: 0 25px 80px rgba(0,0,0,.25); }
+    .modal h3 { font: 28px Georgia, serif; font-weight: 500; margin: 0 0 8px; }
+    .modal p { color: var(--muted); line-height: 1.5; font-size: 13px; }
+    .field { margin-top: 16px; }
+    .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 7px; }
+    .field input { width: 100%; padding: 12px; border: 1px solid var(--line); border-radius: 9px; font-size: 15px; background: white; }
+    .ticket { text-align: center; padding: 12px 0 4px; }
+    .ticket-mark { width: 56px; height: 56px; border-radius: 50%; background: var(--green-soft); color: var(--green); display: grid; place-items: center; font-size: 28px; margin: 0 auto 15px; }
+    .ticket-number { font: 24px Georgia, serif; margin: 15px 0 5px; }
+    footer { text-align: center; color: #938d84; font-size: 11px; margin-top: 28px; }
+    @media (max-width: 760px) {
+      main { margin-top: 25px; padding: 0 15px; }
+      .topbar { padding: 0 16px; }
+      .top-note { display: none; }
+      .event-card { grid-template-columns: 110px 1fr; gap: 15px; padding: 14px; }
+      .poster { min-height: 150px; padding: 12px; }
+      .poster strong { font-size: 21px; }
+      .event-info h2 { font-size: 23px; }
+      .meta { gap: 8px; font-size: 12px; }
+      .event-description { display: none; }
+      .booking-layout { grid-template-columns: 1fr; }
+      .summary { position: static; }
+      .panel { padding: 18px 14px; }
+      .seats { gap: 8px 6px; }
+      .seat { height: 38px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">Театр / Билеты</div>
+    <div class="top-note">Учебный проект · демонстрация покупки</div>
+  </header>
+
+  <main>
+    <div class="eyebrow">Афиша · тестовый заказ</div>
+    <h1>Выберите места<br>на спектакль</h1>
+    <p class="intro">Это учебная версия билетного сервиса. Здесь можно пройти путь покупателя: выбрать место, оформить бронь и подтвердить условную оплату.</p>
+
+    <section class="event-card">
+      <div class="poster">
+        <small>ТЕАТРАЛЬНЫЙ ВЕЧЕР</small>
+        <strong>Вечер<br>историй</strong>
+        <small>ОДИН СПЕКТАКЛЬ · ОДИН ВЕЧЕР</small>
+      </div>
+      <div class="event-info">
+        <h2>Вечер историй</h2>
+        <div class="meta">
+          <span>◷ 18:30</span>
+          <span>▦ 20 декабря 2026</span>
+          <span>⌂ Большой зал</span>
+          <span>⏱ 1 час 40 минут</span>
+        </div>
+        <p class="event-description">Тестовый спектакль для учебной системы бронирования. Выберите места на схеме зала и перейдите к оформлению заказа.</p>
+      </div>
+    </section>
+
+    <div class="steps">
+      <div class="step active" id="step1">1. Выбор места</div>
+      <div class="step" id="step2">2. Бронирование</div>
+      <div class="step" id="step3">3. Оплата</div>
+      <div class="step" id="step4">4. Билет</div>
+    </div>
+
+    <section class="booking-layout">
+      <div class="panel">
+        <h3>Схема зала</h3>
+        <p class="sub">Нажмите на свободное место, чтобы выбрать его.</p>
+        <div class="stage">СЦЕНА</div>
+        <div class="seats" id="seats"></div>
+        <div class="legend">
+          <span><i class="dot free"></i> Свободно</span>
+          <span><i class="dot chosen"></i> Выбрано вами</span>
+          <span><i class="dot sold"></i> Продано</span>
+          <span><i class="dot held"></i> На брони</span>
+        </div>
+      </div>
+
+      <aside class="panel summary">
+        <h3>Ваш заказ</h3>
+        <div class="summary-line"><span>Спектакль</span><strong>Вечер историй</strong></div>
+        <div class="summary-line"><span>Дата и время</span><strong>20.12 · 18:30</strong></div>
+        <div class="summary-line"><span>Место</span><strong id="chosenSeat">Не выбрано</strong></div>
+        <div class="summary-line summary-total"><span>К оплате</span><strong id="price">—</strong></div>
+        <button class="primary" id="bookBtn" disabled>Забронировать место</button>
+        <div class="status info show" id="status">Сначала выберите свободное место на схеме зала.</div>
+        <p class="hint">Пока это только экранная демонстрация. На следующем этапе подключим сервер и базу данных, чтобы бронь была общей для разных браузеров.</p>
+      </aside>
+    </section>
+    <footer>Демонстрационный сайт · реальные платежи не выполняются</footer>
+  </main>
+
+  <div class="modal-backdrop" id="modal">
+    <div class="modal" id="modalContent"></div>
+  </div>
+
+<script>
+  const PRICE = 1200;
+  const soldSeats = new Set([3, 8, 14, 21]);
+  const heldSeats = new Set([6, 17]);
+  let selectedSeat = null;
+  let holdTimer = null;
+  let secondsLeft = 600;
+  let currentStep = 1;
+
+  const seatsEl = document.getElementById('seats');
+  const statusEl = document.getElementById('status');
+  const bookBtn = document.getElementById('bookBtn');
+
+  function renderSeats() {
+    seatsEl.innerHTML = '';
+    for (let n = 1; n <= 24; n++) {
+      const btn = document.createElement('button');
+      btn.className = 'seat';
+      btn.textContent = n;
+      btn.setAttribute('aria-label', `Место ${n}`);
+      if (soldSeats.has(n)) {
+        btn.classList.add('sold'); btn.disabled = true; btn.title = 'Продано';
+      } else if (heldSeats.has(n)) {
+        btn.classList.add('held'); btn.disabled = true; btn.title = 'Временно забронировано';
+      } else if (selectedSeat === n) {
+        btn.classList.add('selected'); btn.title = 'Выбрано вами';
+      } else {
+        btn.title = 'Свободно';
+      }
+      btn.addEventListener('click', () => {
+        if (currentStep !== 1) return;
+        selectedSeat = n;
+        document.getElementById('chosenSeat').textContent = `№ ${n}`;
+        document.getElementById('price').textContent = `${PRICE.toLocaleString('ru-RU')} ₽`;
+        bookBtn.disabled = false;
+        setStatus('Место выбрано. Нажмите «Забронировать место», чтобы перейти к следующему шагу.', 'info');
+        renderSeats();
+      });
+      seatsEl.appendChild(btn);
+    }
+  }
+
+  function setStatus(message, type) {
+    statusEl.textContent = message;
+    statusEl.className = `status show ${type}`;
+  }
+
+  function setStep(step) {
+    currentStep = step;
+    [1,2,3,4].forEach(i => {
+      document.getElementById(`step${i}`).classList.toggle('active', i === step);
+    });
+  }
+
+  function startHold() {
+    secondsLeft = 600;
+    clearInterval(holdTimer);
+    holdTimer = setInterval(() => {
+      secondsLeft--;
+      const timer = document.getElementById('holdTimer');
+      if (timer) timer.textContent = formatTime(secondsLeft);
+      if (secondsLeft <= 0) {
+        clearInterval(holdTimer);
+        heldSeats.delete(selectedSeat);
+        selectedSeat = null;
+        document.getElementById('modal').classList.remove('open');
+        document.getElementById('chosenSeat').textContent = 'Не выбрано';
+        document.getElementById('price').textContent = '—';
+        bookBtn.disabled = true;
+        setStep(1);
+        setStatus('Время бронирования закончилось. Место снова доступно для выбора.', 'warning');
+        renderSeats();
+      }
+    }, 1000);
+  }
+
+  function formatTime(s) {
+    const m = Math.floor(s / 60);
+    const sec = s % 60;
+    return `${m}:${String(sec).padStart(2, '0')}`;
+  }
+
+  bookBtn.addEventListener('click', () => {
+    if (!selectedSeat) return;
+    heldSeats.add(selectedSeat);
+    renderSeats();
+    setStep(2);
+    startHold();
+    document.getElementById('modalContent').innerHTML = `
+      <div class="eyebrow">Шаг 2 · Бронирование</div>
+      <h3>Место закреплено за вами</h3>
+      <p>Мы временно удерживаем место № ${selectedSeat}. В реальной системе другие покупатели уже не смогут его выбрать.</p>
+      <div class="status warning show">До окончания брони: <strong id="holdTimer">10:00</strong></div>
+      <button class="primary" id="toPayment">Перейти к оплате</button>
+      <button class="secondary" id="cancelBooking">Отменить бронь</button>
+    `;
+    document.getElementById('modal').classList.add('open');
+    document.getElementById('toPayment').addEventListener('click', showPayment);
+    document.getElementById('cancelBooking').addEventListener('click', cancelBooking);
+    setStatus(`Место № ${selectedSeat} временно забронировано. Осталось перейти к условной оплате.`, 'success');
+  });
+
+  function showPayment() {
+    setStep(3);
+    document.getElementById('modalContent').innerHTML = `
+      <div class="eyebrow">Шаг 3 · Оплата</div>
+      <h3>Оплата заказа</h3>
+      <p>Это имитация платёжной страницы. Данные карты вводить не нужно — просто нажмите кнопку подтверждения.</p>
+      <div class="summary-line"><span>Место</span><strong>№ ${selectedSeat}</strong></div>
+      <div class="summary-line"><span>Сумма</span><strong>${PRICE.toLocaleString('ru-RU')} ₽</strong></div>
+      <div class="status info show">Тестовый режим: деньги не списываются.</div>
+      <button class="primary" id="confirmPayment">Подтвердить оплату</button>
+      <button class="secondary" id="backToHold">Вернуться к брони</button>
+    `;
+    document.getElementById('confirmPayment').addEventListener('click', confirmPayment);
+    document.getElementById('backToHold').addEventListener('click', () => {
+      setStep(2);
+      document.getElementById('modalContent').innerHTML = `
+        <div class="eyebrow">Шаг 2 · Бронирование</div><h3>Место закреплено за вами</h3>
+        <p>Место № ${selectedSeat} ожидает оплаты.</p>
+        <div class="status warning show">До окончания брони: <strong id="holdTimer">${formatTime(secondsLeft)}</strong></div>
+        <button class="primary" id="toPayment">Перейти к оплате</button>
+        <button class="secondary" id="cancelBooking">Отменить бронь</button>`;
+      document.getElementById('toPayment').addEventListener('click', showPayment);
+      document.getElementById('cancelBooking').addEventListener('click', cancelBooking);
+    });
+  }
+
+  function confirmPayment() {
+    clearInterval(holdTimer);
+    heldSeats.delete(selectedSeat);
+    soldSeats.add(selectedSeat);
+    setStep(4);
+    renderSeats();
+    document.getElementById('modalContent').innerHTML = `
+      <div class="ticket">
+        <div class="ticket-mark">✓</div>
+        <div class="eyebrow">Шаг 4 · Покупка завершена</div>
+        <h3>Билет оформлен!</h3>
+        <p>Условная оплата подтверждена. В реальной системе здесь будет результат платёжного сервиса.</p>
+        <div class="ticket-number">Билет № DEMO-${String(selectedSeat).padStart(3, '0')}</div>
+        <p><strong>Вечер историй</strong><br>20 декабря 2026 · 18:30<br>Большой зал · место № ${selectedSeat}</p>
+        <button class="primary" id="closeTicket">Готово</button>
+      </div>`;
+    document.getElementById('closeTicket').addEventListener('click', () => {
+      document.getElementById('modal').classList.remove('open');
+      bookBtn.disabled = true;
+      bookBtn.textContent = 'Покупка оформлена';
+      setStatus(`Покупка завершена: место № ${selectedSeat} продано и больше недоступно.`, 'success');
+    });
+  }
+
+  function cancelBooking() {
+    clearInterval(holdTimer);
+    heldSeats.delete(selectedSeat);
+    selectedSeat = null;
+    document.getElementById('modal').classList.remove('open');
+    document.getElementById('chosenSeat').textContent = 'Не выбрано';
+    document.getElementById('price').textContent = '—';
+    bookBtn.disabled = true;
+    setStep(1);
+    setStatus('Бронь отменена. Место снова свободно.', 'info');
+    renderSeats();
+  }
+
+  renderSeats();
+</script>
+</body>
+</html>
